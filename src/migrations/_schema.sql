@@ -1,10 +1,9 @@
-\restrict 9gfxX9V01C2yxiUSp5YcWuRcLugfDSRaY2OgoCcgTfWnoJyeb29zVnZollkAOwU
+\restrict 3Niyu7HnEAmcG44kofzuL3wUJdobq7LlIVqOKlKguz6PdPmSijELivNczKbc2Dw
 
 CREATE TABLE public.blocks (
     chain text NOT NULL,
     height bigint NOT NULL,
-    hash text NOT NULL,
-    prev_hash text NOT NULL
+    hash text NOT NULL
 )
 PARTITION BY LIST (chain);
 
@@ -23,7 +22,7 @@ CREATE TABLE public.results (
     result_index integer NOT NULL,
     previous_output text NOT NULL,
     input_index integer NOT NULL,
-    signer jsonb NOT NULL,
+    signer text NOT NULL,
     op_type text NOT NULL,
     gas_limit integer,
     contract text,
@@ -33,8 +32,8 @@ CREATE TABLE public.results (
     func text,
     gas_used integer,
     value text,
-    op jsonb NOT NULL,
-    result jsonb
+    ok jsonb,
+    err text
 )
 PARTITION BY LIST (chain);
 
@@ -42,9 +41,7 @@ CREATE TABLE public.transactions (
     chain text NOT NULL,
     txid text NOT NULL,
     height bigint NOT NULL,
-    tx_index integer NOT NULL,
-    ops jsonb NOT NULL,
-    op_return_data jsonb
+    tx_index integer NOT NULL
 )
 PARTITION BY LIST (chain);
 
@@ -63,13 +60,9 @@ CREATE INDEX results_func_height_idx ON ONLY public.results USING btree (chain, 
 
 CREATE INDEX results_height_idx ON ONLY public.results USING btree (chain, height DESC);
 
-CREATE INDEX results_op_gin_idx ON ONLY public.results USING gin (op);
+CREATE INDEX results_ok_gin_idx ON ONLY public.results USING gin (ok) WHERE (ok IS NOT NULL);
 
 CREATE INDEX results_op_type_idx ON ONLY public.results USING btree (chain, op_type, height DESC);
-
-CREATE INDEX results_result_gin_idx ON ONLY public.results USING gin (result) WHERE (result IS NOT NULL);
-
-CREATE INDEX results_signer_gin_idx ON ONLY public.results USING gin (signer);
 
 CREATE INDEX results_tx_op_idx ON ONLY public.results USING btree (chain, txid, op_index, result_index);
 
@@ -79,16 +72,12 @@ CREATE INDEX txs_height_idx ON ONLY public.transactions USING btree (chain, heig
 
 CREATE INDEX txs_height_tx_index_idx ON ONLY public.transactions USING btree (chain, height, tx_index);
 
-CREATE INDEX txs_op_return_data_gin_idx ON ONLY public.transactions USING gin (op_return_data) WHERE (op_return_data IS NOT NULL);
-
-CREATE INDEX txs_ops_gin_idx ON ONLY public.transactions USING gin (ops);
-
 CREATE INDEX txs_txid_idx ON ONLY public.transactions USING btree (chain, txid);
 
-\unrestrict 9gfxX9V01C2yxiUSp5YcWuRcLugfDSRaY2OgoCcgTfWnoJyeb29zVnZollkAOwU
+\unrestrict 3Niyu7HnEAmcG44kofzuL3wUJdobq7LlIVqOKlKguz6PdPmSijELivNczKbc2Dw
 
-\restrict XN4p1GJWJkQ4Bx0SqrvNNhDBbehKoRgHlr1cfGM0LdwBZXnilVQIgoLGFLddgpE
+\restrict e9Gsb0XTZ4EWiRf7BezU6jyaoZOESlf2op5e2oevuucyEYaPhMeQrlevggIqIpj
 
-INSERT INTO public.effect_sql_migrations (migration_id, created_at, name) VALUES (1, '2026-02-06 11:17:34.957363-05', 'initial_schema');
+INSERT INTO public.effect_sql_migrations (migration_id, created_at, name) VALUES (1, '2026-02-10 11:51:53.339241-05', 'initial_schema');
 
-\unrestrict XN4p1GJWJkQ4Bx0SqrvNNhDBbehKoRgHlr1cfGM0LdwBZXnilVQIgoLGFLddgpE
+\unrestrict e9Gsb0XTZ4EWiRf7BezU6jyaoZOESlf2op5e2oevuucyEYaPhMeQrlevggIqIpj

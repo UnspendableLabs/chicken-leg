@@ -11,8 +11,7 @@ export default Effect.flatMap(
     CREATE TABLE IF NOT EXISTS blocks (
       chain TEXT NOT NULL,
       height BIGINT NOT NULL,
-      hash TEXT NOT NULL,
-      prev_hash TEXT NOT NULL
+      hash TEXT NOT NULL
     ) PARTITION BY LIST(chain);
 
     -- ========================================================================
@@ -23,9 +22,7 @@ export default Effect.flatMap(
       chain TEXT NOT NULL,
       txid TEXT NOT NULL,
       height BIGINT NOT NULL,
-      tx_index INTEGER NOT NULL,
-      ops JSONB NOT NULL,           -- Array of Op objects
-      op_return_data JSONB           -- Record<number, OpReturnData>
+      tx_index INTEGER NOT NULL
     ) PARTITION BY LIST(chain);
 
     -- ========================================================================
@@ -44,7 +41,7 @@ export default Effect.flatMap(
       -- From Op.metadata
       previous_output TEXT NOT NULL,      -- OpMetadata.previous_output
       input_index INTEGER NOT NULL,       -- OpMetadata.input_index
-      signer JSONB NOT NULL,              -- OpMetadata.signer (Core|XOnlyPubKey|ContractId|Nobody)
+      signer TEXT NOT NULL,              -- OpMetadata.signer (Core|XOnlyPubKey|ContractId|Nobody)
       
       -- Op type and data
       op_type TEXT NOT NULL,              -- "Publish" | "Call" | "Issuance"
@@ -63,9 +60,8 @@ export default Effect.flatMap(
       gas_used INTEGER,                   -- Gas consumed
       value TEXT,                         -- Return value
       
-      -- Full objects as JSONB for flexibility
-      op JSONB NOT NULL,                  -- Full Op object
-      result JSONB                        -- Full ResultRow object (null if op failed/no result)
+      ok JSONB,                             -- Result data (null if op failed)
+      err TEXT                               -- Error message (null if op succeeded)
     ) PARTITION BY LIST(chain);
 
     -- ========================================================================
@@ -91,14 +87,6 @@ export default Effect.flatMap(
     CREATE INDEX IF NOT EXISTS txs_height_tx_index_idx 
       ON transactions(chain, height, tx_index);
     
-    -- GIN index on ops JSONB (similar to golden-axe txs_calls)
-    CREATE INDEX IF NOT EXISTS txs_ops_gin_idx 
-      ON transactions USING GIN(ops);
-    
-    -- GIN index on op_return_data if present
-    CREATE INDEX IF NOT EXISTS txs_op_return_data_gin_idx 
-      ON transactions USING GIN(op_return_data)
-      WHERE op_return_data IS NOT NULL;
 
     -- ========================================================================
     -- INDEXES FOR RESULTS
@@ -128,9 +116,9 @@ export default Effect.flatMap(
     CREATE INDEX IF NOT EXISTS results_height_idx 
       ON results(chain, height DESC);
     
-    -- Query by signer (who executed the op)
-    CREATE INDEX IF NOT EXISTS results_signer_gin_idx 
-      ON results USING GIN(signer);
+    -- -- Query by signer (who executed the op)
+    -- CREATE INDEX IF NOT EXISTS results_signer_gin_idx 
+    --   ON results USING GIN(signer);
     
     -- Query by op_type
     CREATE INDEX IF NOT EXISTS results_op_type_idx 
@@ -140,13 +128,9 @@ export default Effect.flatMap(
     CREATE INDEX IF NOT EXISTS results_tx_op_idx 
       ON results(chain, txid, op_index, result_index);
     
-    -- GIN on full op JSONB
-    CREATE INDEX IF NOT EXISTS results_op_gin_idx 
-      ON results USING GIN(op);
-    
-    -- GIN on result JSONB (where present)
-    CREATE INDEX IF NOT EXISTS results_result_gin_idx 
-      ON results USING GIN(result)
-      WHERE result IS NOT NULL;
+    -- GIN on ok JSONB
+    CREATE INDEX IF NOT EXISTS results_ok_gin_idx 
+      ON results USING GIN(ok)
+      WHERE ok IS NOT NULL;
   `,
 );
