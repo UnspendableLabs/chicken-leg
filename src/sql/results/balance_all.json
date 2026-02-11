@@ -1,0 +1,91 @@
+{
+  "experiment": "balance_all",
+  "query": "SELECT holder, sum(delta) AS balance FROM (SELECT dst AS holder, (amt->>0)::numeric AS delta FROM transfer UNION ALL SELECT src, -(amt->>0)::numeric FROM transfer) t GROUP BY holder ORDER BY balance DESC LIMIT 20",
+  "params": [],
+  "expanded_sql": "WITH transfer AS NOT MATERIALIZED (\n  SELECT\n    ok->>'src' AS src,\n    ok->>'dst' AS dst,\n    ok->'amt' AS amt,\n    chain, height, tx_index, txid, signer, contract, func, gas_used\n  FROM results\n  WHERE chain = 'signet' AND sig_hash = 'c84c4bc446dd577d' AND ok IS NOT NULL\n)\nSELECT holder, sum(delta) AS balance FROM (SELECT dst AS holder, (amt->>0)::numeric AS delta FROM transfer UNION ALL SELECT src, -(amt->>0)::numeric FROM transfer) t GROUP BY holder ORDER BY balance DESC LIMIT 20",
+  "row_count": 20,
+  "elapsed_ms": 82,
+  "timestamp": "2026-02-11T16:08:07Z",
+  "rows": [
+    {
+      "holder": "26aee9b57f96d9e431de958683ea961324718664460218e49730c512ed4b944d",
+      "balance": "352775865000000000"
+    },
+    {
+      "holder": "5975ae1a7e5bbaebf02f893ac741fc1a8ae73eda5ba77d821b2dd75632ec0c9f",
+      "balance": "164440122000000000"
+    },
+    {
+      "holder": "2d37067ad772efc4b2f35859feedc0a7623c38d99d8414acece639eb7ae3b5d4",
+      "balance": "149084162000000000"
+    },
+    {
+      "holder": "e5f3730569a6a66121422fe427cff9390cd9e29e9e93801bc63349fda5acb7f0",
+      "balance": "146580114000000000"
+    },
+    {
+      "holder": "94670e6975f16f829b2ca5f9762a828339ff1b98ab84deabf1a44772c6a95a0a",
+      "balance": "142875214000000000"
+    },
+    {
+      "holder": "89f6e77caa1dcde55d15c04c7fa169e3faaa903049c74dfbe2d5e5f8fb0bc193",
+      "balance": "132768238000000000"
+    },
+    {
+      "holder": "03e9902d6a82bc21af6b34a7ba5e02198a89896bbc5623c53eec41a9e1c6a915",
+      "balance": "119784001000000000"
+    },
+    {
+      "holder": "854de04eb11dc3b7df19761eff3d3259923056530caa96379182303e724acb78",
+      "balance": "119165603000000000"
+    },
+    {
+      "holder": "8aae3171805653f257e6096e6d0c29f8738fa0582d87a77ffd948fddc08357da",
+      "balance": "118151699000000000"
+    },
+    {
+      "holder": "93b04c572da5a36bbd94fbe176c32c7e66255615900597a1bb689a1f8cead6cc",
+      "balance": "117238754000000000"
+    },
+    {
+      "holder": "08bb2ecf5e6f0c72c06717f1a85c6ca9a867883ab49c5c74eab422884ce40182",
+      "balance": "116056980000000000"
+    },
+    {
+      "holder": "e16f2da9856b8bb10b67666974bdf45e9f8882770343cf8ee22cb99e5ae6c869",
+      "balance": "112199232000000000"
+    },
+    {
+      "holder": "c31cc9244ce51b8bb22ad0695aca15cfc7883630fc31858d2565e82ff0971d86",
+      "balance": "110604980000000000"
+    },
+    {
+      "holder": "ffd3963ac073f2c134b369dd2e834c1108b9023e76b3e2559173b8d09ed1b9f4",
+      "balance": "107908019000000000"
+    },
+    {
+      "holder": "b7b9262c72660b5cd34b82bef3cd76dcc36a474d93571d46bfe484d984887888",
+      "balance": "107301822000000000"
+    },
+    {
+      "holder": "1f31b71b86420574591efbea8d6b1be8bcaf3cb7f0fa017a613cd74cbf45a838",
+      "balance": "106076554000000000"
+    },
+    {
+      "holder": "7bd16984c652798874e8bfc43805604babef064cdfec0d43de4b256992d95738",
+      "balance": "105698046000000000"
+    },
+    {
+      "holder": "28a7a5224330a8f641e37e5116c15a9601be73ade50e8b1dc501c12aaad28b10",
+      "balance": "104096328000000000"
+    },
+    {
+      "holder": "4a0872cf2cd3a5731fb9ccdd815d718add550c4921ea9e308ade9b86762adb68",
+      "balance": "102543663000000000"
+    },
+    {
+      "holder": "223fd4822a71c05bc1ead9758230bb06d3e52be6f820bfd605c2f43aabec70b5",
+      "balance": "100272085000000000"
+    }
+  ]
+}

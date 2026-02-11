@@ -1,0 +1,16 @@
+{
+  "experiment": "balance_for_address",
+  "query": "SELECT coalesce(sum(delta),0) AS balance FROM (SELECT (amt->>0)::numeric AS delta FROM transfer WHERE dst = $1 UNION ALL SELECT -(amt->>0)::numeric FROM transfer WHERE src = $1) t",
+  "params": [
+    "26aee9b57f96d9e431de958683ea961324718664460218e49730c512ed4b944d"
+  ],
+  "expanded_sql": "WITH transfer AS NOT MATERIALIZED (\n  SELECT\n    ok->>'src' AS src,\n    ok->>'dst' AS dst,\n    ok->'amt' AS amt,\n    chain, height, tx_index, txid, signer, contract, func, gas_used\n  FROM results\n  WHERE chain = 'signet' AND sig_hash = 'c84c4bc446dd577d' AND ok IS NOT NULL\n)\nSELECT coalesce(sum(delta),0) AS balance FROM (SELECT (amt->>0)::numeric AS delta FROM transfer WHERE dst = $1 UNION ALL SELECT -(amt->>0)::numeric FROM transfer WHERE src = $1) t",
+  "row_count": 1,
+  "elapsed_ms": 46,
+  "timestamp": "2026-02-11T16:08:07Z",
+  "rows": [
+    {
+      "balance": "352775865000000000"
+    }
+  ]
+}
