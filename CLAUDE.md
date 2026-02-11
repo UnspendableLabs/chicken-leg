@@ -1,6 +1,6 @@
 ## Project Context
 
-This project is an Ethereum indexer inspired by [golden-axe](https://github.com/indexsupply/golden-axe), an Ethereum indexer written in Rust by indexsupply.
+This project is an Kontor indexer inspired by [golden-axe](https://github.com/indexsupply/golden-axe), an Ethereum indexer written in Rust by indexsupply.
 
 ## Reference Material
 
