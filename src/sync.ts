@@ -11,6 +11,7 @@ import { KontorWs } from "./ws.js";
 import type { Block, Transaction, OpWithResult, OpMetadata } from "./types.js";
 import { Op, ListBlockTransactionsResponse } from "./types.js";
 import { parseWit } from "./contract.js";
+import { computeSigHashFromOutput } from "./query.js";
 import { WaitError, RetryError } from "./errors.js";
 
 export { WaitError, RetryError, FatalError } from "./errors.js";
@@ -146,6 +147,7 @@ interface ResultInsertRow {
   value: string | null;
   ok: unknown | null;
   err: string | null;
+  sig_hash: string | null;
 }
 
 const flattenOpWithResults = (
@@ -208,6 +210,8 @@ const flattenOpWithResults = (
         `parsed wit for contract ${result.contract}, func ${result.func}: ${witItem}`,
       );
 
+      const isOk = decoded && decoded[0] === "ok";
+
       rows.push({
         chain,
         height: tx.height,
@@ -227,8 +231,12 @@ const flattenOpWithResults = (
         func: result.func,
         gas_used: result.gas ?? null,
         value: result.value,
-        ok: decoded && decoded[0] === "ok" ? decoded[1] : null,
+        ok: isOk ? decoded[1] : null,
         err: decoded && decoded[0] === "err" ? decoded[1] : null,
+        sig_hash:
+          isOk && witItem
+            ? computeSigHashFromOutput(witItem.outputs[0] as any)
+            : null,
       });
     }
 
@@ -239,7 +247,7 @@ const insertResults = (results: readonly ResultInsertRow[]) =>
   Effect.gen(function* () {
     if (results.length === 0) return;
     const sql = yield* SqlClient.SqlClient;
-    const cols = 20;
+    const cols = 21;
     const valuesList = results
       .map((_, idx) => {
         const base = idx * cols;
@@ -267,13 +275,14 @@ const insertResults = (results: readonly ResultInsertRow[]) =>
       r.value,
       r.ok ? stringify(r.ok) : null,
       r.err ? stringify(r.err) : null,
+      r.sig_hash,
     ]);
     yield* sql.unsafe(
       `INSERT INTO results (
         chain, height, tx_index, txid, op_index, result_index,
         previous_output, input_index, signer, op_type, gas_limit,
         contract, expr, name, bytes, func, gas_used, value,
-        ok, err
+        ok, err, sig_hash
       ) VALUES ${valuesList}`,
       params,
     );

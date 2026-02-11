@@ -26,7 +26,7 @@
     "@effect/platform-node": "^0.104.1",
     "@effect/sql": "^0.49.0",
     "@effect/sql-pg": "^0.50.2",
-    "@kontor/kontor-sdk": "1.0.0-alpha.47",
+    "@kontor/kontor-sdk": "1.0.0-alpha.48",
     "effect": "^3.19.16"
   }
 }
