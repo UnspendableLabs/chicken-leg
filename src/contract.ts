@@ -1,20 +1,19 @@
-export const parseWit = (wit: string): readonly string[] => {
-  // Remove the package/world declarations and imports
+export const parseWit = (wit: string) => {
   const lines = wit.split("\n");
   const relevant: string[] = [];
   let inWorld = false;
   let buffer = "";
+  let depth = 0;
 
   for (const line of lines) {
     const trimmed = line.trim();
 
-    // Start capturing after "world root {"
     if (trimmed.includes("world root {")) {
       inWorld = true;
+      depth = 1;
       continue;
     }
 
-    // Skip empty lines and imports
     if (
       !inWorld ||
       !trimmed ||
@@ -24,22 +23,23 @@ export const parseWit = (wit: string): readonly string[] => {
       continue;
     }
 
-    // End of world block
-    if (trimmed === "}") {
-      break;
+    // Track brace depth
+    for (const ch of trimmed) {
+      if (ch === "{") depth++;
+      if (ch === "}") depth--;
     }
 
-    // Accumulate lines until we hit a semicolon or closing brace
+    // End of world block
+    if (depth === 0) break;
+
     buffer += " " + trimmed;
 
     if (trimmed.endsWith(";") || trimmed.endsWith("}")) {
-      // Clean up the accumulated statement
       const statement = buffer
         .trim()
-        .replace(/\s+/g, " ") // Normalize whitespace
-        .replace(/async\s+/g, "") // Remove async keyword
-        .replace(/borrow<([^>]+)>/g, "$1"); // Simplify borrow syntax
-
+        .replace(/\s+/g, " ")
+        .replace(/async\s+/g, "")
+        .replace(/,\s*}/g, " }"); // clean trailing commas in records
       if (statement && statement !== "}") {
         relevant.push(statement);
       }

@@ -1,7 +1,5 @@
-// kontor-client.ts
-
 import { HttpClient, HttpClientResponse } from "@effect/platform";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, type Schema } from "effect";
 import {
   GetContractResponse,
   GetLatestBlockResponse,
@@ -10,12 +8,11 @@ import {
   ListBlockTransactionsResponse,
   InspectTransactionResponse,
 } from "./types.js";
-
-const base = "https://signet.kontor.network:35001/api";
+import { KontorConfig } from "./config.js";
 
 export type ChainId = "signet";
 
-export class KontorClient extends Context.Tag("KontorClient")<
+export class KontorClient extends Context.Tag("@app/KontorClient")<
   KontorClient,
   {
     readonly getContract: (
@@ -53,6 +50,7 @@ export class KontorClient extends Context.Tag("KontorClient")<
   static readonly layer = Layer.effect(
     KontorClient,
     Effect.gen(function* () {
+      const { apiBaseUrl: base } = yield* KontorConfig;
       const client = (yield* HttpClient.HttpClient).pipe(
         HttpClient.tapRequest((request) =>
           Effect.logInfo("Sending HTTP request", {

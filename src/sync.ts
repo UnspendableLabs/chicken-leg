@@ -1,10 +1,7 @@
-// src/sync.ts
-
-import { Data } from "effect";
-import { Effect, Queue, Stream, Schedule, Duration } from "effect";
+import { Effect, Queue, Stream, Schedule, type Duration, type Schema } from "effect";
 import { SqlClient } from "@effect/sql";
 import {
-  parseWit as parseWit_,
+  parseWit as parseWitSdk,
   getWitItem,
   decodeFunctionResult,
 } from "@kontor/kontor-sdk";
@@ -13,82 +10,21 @@ import { KontorClient } from "./http.js";
 import { KontorWs } from "./ws.js";
 import type { Block, Transaction, OpWithResult, OpMetadata } from "./types.js";
 import { Op, ListBlockTransactionsResponse } from "./types.js";
-import { Schema } from "effect";
+import { parseWit } from "./contract.js";
+import { WaitError, RetryError } from "./errors.js";
+
+export { WaitError, RetryError, FatalError } from "./errors.js";
 
 const ns = "kontor-dl";
 
 type Wake = { _tag: "Wake"; reason: "boot" | "poll" | "ws" };
 
-// Derived type for the Op union
 type OpType = Schema.Schema.Type<typeof Op>;
-
-// Tagged errors
-export class WaitError extends Data.TaggedError("WaitError")<{}> {}
-
-export class RetryError extends Data.TaggedError("RetryError")<{
-  readonly msg: string;
-}> {}
-
-export class FatalError extends Data.TaggedError("FatalError")<{
-  readonly msg: string;
-}> {}
 
 const stringify = (value: unknown): string =>
   JSON.stringify(value, (_key, v) =>
     typeof v === "bigint" ? v.toString() : v,
   );
-
-export const parseWit = (wit: string) => {
-  const lines = wit.split("\n");
-  const relevant: string[] = [];
-  let inWorld = false;
-  let buffer = "";
-  let depth = 0;
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-
-    if (trimmed.includes("world root {")) {
-      inWorld = true;
-      depth = 1;
-      continue;
-    }
-
-    if (
-      !inWorld ||
-      !trimmed ||
-      trimmed.startsWith("import") ||
-      trimmed.startsWith("use")
-    ) {
-      continue;
-    }
-
-    // Track brace depth
-    for (const ch of trimmed) {
-      if (ch === "{") depth++;
-      if (ch === "}") depth--;
-    }
-
-    // End of world block
-    if (depth === 0) break;
-
-    buffer += " " + trimmed;
-
-    if (trimmed.endsWith(";") || trimmed.endsWith("}")) {
-      const statement = buffer
-        .trim()
-        .replace(/\s+/g, " ")
-        .replace(/async\s+/g, "")
-        .replace(/,\s*}/g, " }"); // clean trailing commas in records
-      if (statement && statement !== "}") {
-        relevant.push(statement);
-      }
-      buffer = "";
-    }
-  }
-
-  return relevant;
-};
 
 // --- Helpers to extract fields from the typed Op union ---
 const extractSigner = (op: OpType): string | null => {
@@ -240,7 +176,7 @@ const flattenOpWithResults = (
         );
 
       const wit = parseWit(contractResponse.result.wit);
-      const parsedWit = parseWit_(wit);
+      const parsedWit = parseWitSdk(wit);
 
       const witItem = yield* Effect.try(() =>
         getWitItem({ wit: parsedWit, name: result.func }),
@@ -535,12 +471,11 @@ const initBlocks = (chain: string, startHeight: number) =>
     yield* Effect.log(`[${ns}] initialized with block ${startHeight}`);
   });
 
-const catchUpPass = (args: {
+export const catchUpPass = Effect.fn("catchUpPass")(function* (args: {
   chain: string;
   batchSize: number;
   startHeightIfEmpty: number;
-}) =>
-  Effect.gen(function* () {
+}) {
     yield* Effect.log(`[${ns}] catchUpPass starting...`);
 
     const local = yield* localLatestFromDb(args.chain);
@@ -620,7 +555,7 @@ const catchUpPass = (args: {
 
 // --- Golden loop ---
 
-export const runKontorGoldenLoop = (args: {
+export const sync = (args: {
   chain: string;
   batchSize: number;
   startHeightIfEmpty: number;
@@ -658,7 +593,7 @@ export const runKontorGoldenLoop = (args: {
           ` startIfEmpty=${args.startHeightIfEmpty} poll=${String(args.pollEvery)}`,
       );
 
-      yield* Effect.forever(
+      return yield* Effect.forever(
         Effect.gen(function* () {
           const wake = yield* Queue.take(wakeQ);
           yield* Effect.log(`[${ns}] woke: ${wake.reason}`);
