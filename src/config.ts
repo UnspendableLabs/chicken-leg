@@ -9,6 +9,7 @@ export class KontorConfig extends Context.Tag("@app/KontorConfig")<
     readonly batchSize: number;
     readonly startHeightIfEmpty: number;
     readonly pollEvery: Duration.Duration;
+    readonly port: number;
   }
 >() {
   static readonly layer = Layer.effect(
@@ -36,6 +37,9 @@ export class KontorConfig extends Context.Tag("@app/KontorConfig")<
       const pollEvery = yield* Config.duration("POLL_EVERY").pipe(
         Config.orElse(() => Config.succeed(Duration.decode("30 seconds"))),
       );
+      const port = yield* Config.integer("PORT").pipe(
+        Config.orElse(() => Config.succeed(3001)),
+      );
       return KontorConfig.of({
         chain,
         apiBaseUrl,
@@ -43,6 +47,7 @@ export class KontorConfig extends Context.Tag("@app/KontorConfig")<
         batchSize,
         startHeightIfEmpty,
         pollEvery,
+        port,
       });
     }),
   );
@@ -54,5 +59,6 @@ export class KontorConfig extends Context.Tag("@app/KontorConfig")<
     batchSize: 10,
     startHeightIfEmpty: 100,
     pollEvery: Duration.decode("1 seconds"),
+    port: 3001,
   });
 }

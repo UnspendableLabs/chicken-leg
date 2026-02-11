@@ -7,6 +7,7 @@ import { sync } from "./sync.js";
 import { KontorWs } from "./ws.js";
 import { KontorClient } from "./http.js";
 import { KontorConfig } from "./config.js";
+import { ApiLive } from "./api.js";
 
 const SqlLive = PgClient.layerConfig({
   database: Config.string("DATABASE"),
@@ -30,12 +31,19 @@ const AppLive = KontorClient.layer.pipe(
 
 const app = Effect.gen(function* () {
   const config = yield* KontorConfig;
-  return yield* sync({
-    chain: config.chain,
-    batchSize: config.batchSize,
-    startHeightIfEmpty: config.startHeightIfEmpty,
-    pollEvery: config.pollEvery,
-  });
+
+  // Start sync loop in background
+  yield* Effect.forkScoped(
+    sync({
+      chain: config.chain,
+      batchSize: config.batchSize,
+      startHeightIfEmpty: config.startHeightIfEmpty,
+      pollEvery: config.pollEvery,
+    }),
+  );
+
+  // Start API server (blocks forever)
+  return yield* Layer.launch(ApiLive(config.port));
 });
 
-pipe(app, Effect.provide(AppLive), NodeRuntime.runMain);
+pipe(app, Effect.scoped, Effect.provide(AppLive), NodeRuntime.runMain);

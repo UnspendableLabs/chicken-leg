@@ -1,4 +1,4 @@
-\restrict 3Niyu7HnEAmcG44kofzuL3wUJdobq7LlIVqOKlKguz6PdPmSijELivNczKbc2Dw
+\restrict EwD6baBSoGDOjcMVdhSEMtLifBEwagsr5tIt3Jk1P944dfPFsVmwLtGqddQvUJG
 
 CREATE TABLE public.blocks (
     chain text NOT NULL,
@@ -33,7 +33,8 @@ CREATE TABLE public.results (
     gas_used integer,
     value text,
     ok jsonb,
-    err text
+    err text,
+    sig_hash text
 )
 PARTITION BY LIST (chain);
 
@@ -64,6 +65,10 @@ CREATE INDEX results_ok_gin_idx ON ONLY public.results USING gin (ok) WHERE (ok 
 
 CREATE INDEX results_op_type_idx ON ONLY public.results USING btree (chain, op_type, height DESC);
 
+CREATE INDEX results_sig_hash_contract_idx ON ONLY public.results USING btree (chain, sig_hash, contract, height DESC) WHERE ((sig_hash IS NOT NULL) AND (contract IS NOT NULL));
+
+CREATE INDEX results_sig_hash_height_idx ON ONLY public.results USING btree (chain, sig_hash, height DESC) WHERE (sig_hash IS NOT NULL);
+
 CREATE INDEX results_tx_op_idx ON ONLY public.results USING btree (chain, txid, op_index, result_index);
 
 CREATE INDEX results_txid_idx ON ONLY public.results USING btree (chain, txid);
@@ -74,10 +79,11 @@ CREATE INDEX txs_height_tx_index_idx ON ONLY public.transactions USING btree (ch
 
 CREATE INDEX txs_txid_idx ON ONLY public.transactions USING btree (chain, txid);
 
-\unrestrict 3Niyu7HnEAmcG44kofzuL3wUJdobq7LlIVqOKlKguz6PdPmSijELivNczKbc2Dw
+\unrestrict EwD6baBSoGDOjcMVdhSEMtLifBEwagsr5tIt3Jk1P944dfPFsVmwLtGqddQvUJG
 
-\restrict e9Gsb0XTZ4EWiRf7BezU6jyaoZOESlf2op5e2oevuucyEYaPhMeQrlevggIqIpj
+\restrict lDt7bDlPIp71wVr3fWdV76gciFbx1EgbrQ4wlNTj1s3H5hX61MFxa6dGeYfvsKc
 
-INSERT INTO public.effect_sql_migrations (migration_id, created_at, name) VALUES (1, '2026-02-10 11:51:53.339241-05', 'initial_schema');
+INSERT INTO public.effect_sql_migrations (migration_id, created_at, name) VALUES (1, '2026-02-11 09:42:01.096234-05', 'initial_schema');
+INSERT INTO public.effect_sql_migrations (migration_id, created_at, name) VALUES (2, '2026-02-11 09:42:01.096234-05', 'add_sig_hash');
 
-\unrestrict e9Gsb0XTZ4EWiRf7BezU6jyaoZOESlf2op5e2oevuucyEYaPhMeQrlevggIqIpj
+\unrestrict lDt7bDlPIp71wVr3fWdV76gciFbx1EgbrQ4wlNTj1s3H5hX61MFxa6dGeYfvsKc
