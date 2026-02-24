@@ -12,6 +12,7 @@ import type { Block, Transaction, OpWithResult, OpMetadata } from "./types.js";
 import { Op, ListBlockTransactionsResponse } from "./types.js";
 import { parseWit } from "./contract.js";
 import { computeSigHashFromOutput } from "./query.js";
+import { flattenOptions, extractOkType } from "./flatten.js";
 import { WaitError, RetryError } from "./errors.js";
 
 export { WaitError, RetryError, FatalError } from "./errors.js";
@@ -212,6 +213,18 @@ const flattenOpWithResults = (
 
       const isOk = decoded && decoded[0] === "ok";
 
+      let okValue: unknown | null = isOk ? decoded[1] : null;
+      if (isOk && okValue != null && witItem?.outputs[0]?.components) {
+        const outputParam = witItem.outputs[0];
+        const okType = extractOkType(outputParam.type);
+        if (okType) {
+          okValue = flattenOptions(okValue, {
+            type: okType,
+            components: outputParam.components,
+          });
+        }
+      }
+
       rows.push({
         chain,
         height: tx.height,
@@ -231,7 +244,7 @@ const flattenOpWithResults = (
         func: result.func,
         gas_used: result.gas ?? null,
         value: result.value,
-        ok: isOk ? decoded[1] : null,
+        ok: okValue,
         err: decoded && decoded[0] === "err" ? decoded[1] : null,
         sig_hash:
           isOk && witItem
@@ -273,8 +286,8 @@ const insertResults = (results: readonly ResultInsertRow[]) =>
       r.func,
       r.gas_used,
       r.value,
-      r.ok ? stringify(r.ok) : null,
-      r.err ? stringify(r.err) : null,
+      r.ok != null ? stringify(r.ok) : null,
+      r.err != null ? stringify(r.err) : null,
       r.sig_hash,
     ]);
     yield* sql.unsafe(
