@@ -201,6 +201,10 @@ describe("witTypeToSql", () => {
       "ok->>'created-at' AS created_at",
     );
   });
+
+  it("extracts contract-address field as text", () => {
+    expect(witTypeToSql("addr", "contract-address")).toBe("ok->>'addr' AS addr");
+  });
 });
 
 // --- expandQuery ---

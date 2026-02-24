@@ -7,7 +7,7 @@ const NUMERIC_TYPES = new Set([
   "integer",
 ]);
 
-const TEXT_TYPES = new Set(["string", "enum"]);
+const TEXT_TYPES = new Set(["string", "enum", "contract-address"]);
 
 const BASE_COLUMNS = "chain, height, tx_index, txid, signer, contract, func, gas_used";
 
